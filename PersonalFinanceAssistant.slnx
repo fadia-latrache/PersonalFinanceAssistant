@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PersonalFinanceAssistant.Api/PersonalFinanceAssistant.Api.csproj" Id="5ca89c9c-90c9-4f74-a5fc-91851aaee0bb" />
+  <Project Path="PersonalFinanceAssistant.Application/PersonalFinanceAssistant.Application.csproj" Id="a68c9c72-e62b-4012-99b1-42a0123cb77a" />
+  <Project Path="PersonalFinanceAssistant.Domain/PersonalFinanceAssistant.Domain.csproj" Id="a6cd13b3-4b3b-42eb-9901-1bd98653a765" />
+  <Project Path="PersonalFinanceAssistant.Infrastructure/PersonalFinanceAssistant.Infrastructure.csproj" Id="e4b57c36-da6f-4f89-80ca-e3daf92e3f9c" />
+</Solution>
