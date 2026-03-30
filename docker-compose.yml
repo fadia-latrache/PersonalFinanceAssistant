@@ -1,0 +1,70 @@
+services:
+  personalfinanceassistant.api:
+    build:
+      context: .
+      dockerfile: PersonalFinanceAssistant.Api/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+        APP_UID: ${APP_UID:-1000}
+    image: personalfinanceassistant/api:latest
+    ports:
+      - "8080:8080"
+      - "8081:8081"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - ConnectionStrings__HangfireConnection=Host=db;Port=5432;Database=${POSTGRES_DB}_hangfire;Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - Jwt__Issuer=${JWT_ISSUER}
+      - Jwt__Audience=${JWT_AUDIENCE}
+      - Jwt__Key=${JWT_KEY}
+      - Ollama__BaseUrl=${OLLAMA_BASEURL}
+    depends_on:
+      - db
+      - migrations
+      - redis
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db:
+    image: postgres:15
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U ${POSTGRES_USER} || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    restart: always
+
+  migrations:
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    depends_on:
+      - db
+    volumes:
+      - ./:/src
+    working_dir: /src
+    environment:
+      - DOTNET_ENVIRONMENT=Development
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+    # Install dotnet-ef global tool, restore the solution, then run migrations with retries
+    command: ["bash", "-lc", "export PATH=\"$PATH:$HOME/.dotnet/tools\"; dotnet tool install --global dotnet-ef --version 8.* --verbosity quiet || true; for i in 1 2 3 4 5 6 7 8 9 10; do dotnet restore /src/PersonalFinanceAssistant.sln && dotnet ef database update --project /src/PersonalFinanceAssistant.Infrastructure/PersonalFinanceAssistant.Infrastructure.csproj --startup-project /src/PersonalFinanceAssistant.Api/PersonalFinanceAssistant.Api.csproj && exit 0 || sleep 2; done; exit 1"]
+    restart: 'no'
+
+volumes:
+  postgres_data:
+    name: personalfinanceassistant_postgres_data

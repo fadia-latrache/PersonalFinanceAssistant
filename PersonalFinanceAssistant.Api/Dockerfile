@@ -2,7 +2,15 @@
 
 # This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
-USER $APP_UID
+ARG APP_UID=1000
+# Create a non-root user with the requested UID to run the app. Commands are guarded
+# with || true to avoid build failure on images missing useradd/groupadd (best-effort).
+RUN set -eux; \
+    if ! id -u "$APP_UID" >/dev/null 2>&1; then \
+      groupadd -g "$APP_UID" appgroup 2>/dev/null || true; \
+      useradd -u "$APP_UID" -g appgroup -m -s /bin/sh appuser 2>/dev/null || true; \
+    fi
+USER appuser
 WORKDIR /app
 EXPOSE 8080
 EXPOSE 8081
