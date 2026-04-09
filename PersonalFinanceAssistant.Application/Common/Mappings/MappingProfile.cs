@@ -15,7 +15,7 @@ namespace PersonalFinanceAssistant.Application.Common.Mappings
             CreateMap<Transaction, TransactionDto>()
             .ForMember(dest => dest.AccountName, opt => opt.MapFrom(src => src.Account.Name))
             .ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category.Name));
-
+            
             CreateMap<Account, AccountDto>();
             CreateMap<Account, AccountDto>();
             CreateMap<Account, AccountDto>();
